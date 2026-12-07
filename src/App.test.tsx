@@ -5,6 +5,7 @@ import { App } from './App';
 
 describe('ReplyTime simplified UI & live countdown', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 7, 10, 0, 0));
   });
@@ -104,5 +105,69 @@ describe('ReplyTime simplified UI & live countdown', () => {
     });
     expect(shareMock).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: /Shared/i })).toBeInTheDocument();
+  });
+});
+
+describe('Smart Reply Time Calculator integration', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.useFakeTimers();
+    // Anchor local time to 1:19 PM on Dec 7, 2026
+    vi.setSystemTime(new Date(2026, 11, 7, 13, 19, 0));
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('displays Card 1, Card 2, dynamic updates, 24h toggle, override, live countdown, and analytics', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('tab', { name: /Smart Tracker/i }));
+
+    // Initial example: 10:54 AM -> 1:19 PM = 2h 25m -> 3:44 PM
+    expect(screen.getByTestId('her-response-compact')).toHaveTextContent('2h 25m');
+    expect(screen.getByTestId('next-message-clock')).toHaveTextContent('3:44 PM');
+    expect(screen.getByTestId('smart-live-countdown')).toHaveTextContent('02:25:00');
+
+    // Live countdown ticks down dynamically
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(screen.getByTestId('smart-live-countdown')).toHaveTextContent('02:24:55');
+
+    // Dynamically recalculates when either timestamp changes
+    fireEvent.change(screen.getByLabelText('My Message Sent Time time'), {
+      target: { value: '12:19 PM' },
+    });
+    expect(screen.getByTestId('her-response-compact')).toHaveTextContent('1h');
+    expect(screen.getByTestId('next-message-clock')).toHaveTextContent('2:19 PM');
+    expect(screen.getByTestId('smart-live-countdown')).toHaveTextContent('00:59:55');
+
+    // Switch to 24h format and back
+    fireEvent.click(screen.getByRole('button', { name: '24h' }));
+    expect(screen.getByTestId('next-message-clock')).toHaveTextContent('14:19');
+
+    // Manual override updates Card 2 and live countdown
+    fireEvent.click(screen.getByRole('button', { name: /Override/i }));
+    fireEvent.change(screen.getByLabelText('Override next message time'), {
+      target: { value: '15:00' },
+    });
+    expect(screen.getByTestId('next-message-clock')).toHaveTextContent('15:00');
+    expect(screen.getByTestId('smart-live-countdown')).toHaveTextContent('01:40:55');
+
+    // Save interaction & verify persistence + analytics cards
+    fireEvent.click(screen.getByRole('button', { name: /Save Interaction/i }));
+    expect(screen.getByTestId('stat-average-reply')).toHaveTextContent('1h');
+    expect(screen.getByTestId('stat-fastest-reply')).toHaveTextContent('1h');
+    expect(screen.getByTestId('stat-slowest-reply')).toHaveTextContent('1h');
+    expect(screen.getByTestId('stat-total-count')).toHaveTextContent('1');
+    expect(screen.getByTestId('history-rows').querySelectorAll('tr')).toHaveLength(1);
+
+    // Switching tabs back to Quick Wait preserves existing feature without errors
+    fireEvent.click(screen.getByRole('tab', { name: /Quick Wait/i }));
+    expect(screen.getByText(/How long did she take to reply\?/i)).toBeInTheDocument();
   });
 });

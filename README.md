@@ -2,29 +2,16 @@
 
 **The Science of When to Reply.**
 
-An extremely minimal, dark-mode timing utility answering one question:
+A minimal, dark-mode timing utility with two focused modes:
 
-> *"She took this long to reply. When should I reply?"*
-
-## Formula
-
-ReplyTime runs on an entertainment adaptation of the optimal timing formula:
-
-```
-d* = m × ln(1 + τ / m)
-```
-
-- **`m`**: the reply duration entered by the user (`Hours`, `Minutes`, `Seconds`), normalized to seconds
-- **`τ`**: fixed internal default of `60 minutes` (`DEFAULT_CONVERSATION_TAU` in `src/engine/replyTimeEngine.ts`)
-- **`d*`**: calculated optimal waiting duration, converted back into hours, minutes, and seconds and added to the current clock time
-
-*Disclaimer: Entertainment adaptation only — not a scientifically validated prediction.*
+1. **Quick Wait**: Answer *"How long did she take to reply?"* using `d* = m × ln(1 + τ / m)` with configurable `τ = 60 minutes` (`src/engine/replyTimeEngine.ts`).
+2. **Smart Tracker**: Track `My Message Sent Time` and `Her Reply Received Time` (in `AM/PM` or `24h` format, with midnight-crossing support) to compute `Her Response Time`, `Your Next Message Time = Her Reply Time + Her Response Time`, live countdown, manual override, and persistent browser-local history & analytics (`average`, `fastest`, `slowest`, `by day`, and `trends`).
 
 ## Commands
 
 ```bash
 npm run dev        # Start local Vite dev server
-npm run test       # Run Vitest unit & live-countdown tests
+npm run test       # Run Vitest unit & integration test suite
 npm run typecheck  # TypeScript check
 npm run build      # Typecheck + production bundle
 ```
